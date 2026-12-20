@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Archivo:wght@400;500;600;700&display=swap');
+
+@theme {
+  --color-parchment: #ede4d3;
+  --color-parchment-dim: #e3d8c3;
+  --color-ink: #2b2724;
+  --color-ink-soft: #52483f;
+  --color-oxblood: #5a2a26;
+  --color-oxblood-deep: #3e1c19;
+  --color-camel: #b4895b;
+  --color-camel-dim: #9c744a;
+  --color-hairline: #d2c0a0;
+
+  --font-display: 'Instrument Serif', serif;
+  --font-sans: 'Archivo', sans-serif;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background: var(--color-parchment);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#root {
+  min-height: 100svh;
+}
+
+::selection {
+  background: var(--color-oxblood);
+  color: var(--color-parchment);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-oxblood);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

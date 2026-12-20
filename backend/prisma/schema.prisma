@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Kept as plain strings (not native Postgres enums) and a JSON-encoded
+// itemIdsJson column rather than a string array, so the schema stays
+// portable between Postgres and sqlite for local dev; validated against
+// src/types/enums.ts at the application layer instead.
+// GarmentCategory: TOP | BOTTOM | SHOES
+// ChatStatus: ACTIVE | COMPLETED
+// ChatRole: USER | ASSISTANT
+// CandidateStatus: PENDING | RENDERING | RENDERED | FAILED
+
+/// A reference photo of the person, used as the base for try-on renders.
+model PersonPhoto {
+  id        String   @id @default(cuid())
+  blobUrl   String
+  createdAt DateTime @default(now())
+
+  chats Chat[]
+
+  @@map("person_photos")
+}
+
+/// A single digitized wardrobe item (top, bottom or shoes).
+model WardrobeItem {
+  id        String   @id @default(cuid())
+  blobUrl   String
+  category  String
+  title     String
+  color     String?
+  pattern   String?
+  formality String?
+  season    String?
+  createdAt DateTime @default(now())
+  /// Bumped each time a Clothsy render step fails on this item (e.g. it can't
+  /// isolate the garment against its background). Past a threshold, outfit
+  /// generation stops offering this item instead of repeatedly wasting a
+  /// render on something that's already known not to work.
+  renderFailureCount Int @default(0)
+
+  @@map("wardrobe_items")
+}
+
+/// A styling conversation: the occasion chat that ends in outfit candidates.
+model Chat {
+  id            String  @id @default(cuid())
+  title         String?
+  status        String  @default("ACTIVE")
+  personPhotoId String?
+  personPhoto   PersonPhoto? @relation(fields: [personPhotoId], references: [id])
+
+  /// Set once Gemini signals it has enough context to generate outfits (or
+  /// the user jumps straight to Generate Options); once true the chat is
+  /// locked to further typing.
+  readyForOptions Boolean @default(false)
+
+  appliedCandidateId String?
+
+  messages   ChatMessage[]
+  candidates OutfitCandidate[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("chats")
+}
+
+/// One turn in a chat (user occasion input or assistant reply).
+model ChatMessage {
+  id        String   @id @default(cuid())
+  chatId    String
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  role      String
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([chatId])
+  @@map("chat_messages")
+}
+
+/// One of up to three full-outfit proposals generated for a chat.
+model OutfitCandidate {
+  id          String   @id @default(cuid())
+  chatId      String
+  chat        Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  rank        Int
+  /// JSON-encoded string[] of WardrobeItem ids, in render order (sqlite has no native array column).
+  itemIdsJson String
+  reasoning   String?
+  renderedUrl String?
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+
+  @@index([chatId])
+  @@map("outfit_candidates")
+}
+
+/// Prefix-cache: one row per step of a try-on chain, keyed by
+/// hash(personPhotoId + ordered item-id prefix). Reused across
+/// candidates and chats whenever the same prefix recurs.
+model TryOnRenderStep {
+  id           String   @id @default(cuid())
+  cacheKey     String   @unique
+  resultUrl    String
+  creditsSpent Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@map("try_on_render_steps")
+}

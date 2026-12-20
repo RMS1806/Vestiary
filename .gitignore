@@ -1,0 +1,25 @@
+node_modules/
+dist/
+dist-ssr/
+*.local
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+
+# Dev-server launch config for this machine's tooling — not needed to run the project.
+.claude/
+
+# Design-skill working state: a throwaway headless-browser check profile and QA
+# screenshots, not part of the shipped site.
+website/.taste-skill/
+website/shots/
+
+# A generic multi-brand icon catalog/preview bundled with the design kit —
+# unused by the shipped page (it only loads assets/icons/icon.css).
+website/assets/icons/demo.html
+website/assets/icons/demo/
+website/assets/icons/index.json
+website/assets/layout/heroes.json
