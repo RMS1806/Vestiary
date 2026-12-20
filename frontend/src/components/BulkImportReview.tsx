@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Button } from './Button'
 import type { DetectedBatchItem } from '../lib/api'
