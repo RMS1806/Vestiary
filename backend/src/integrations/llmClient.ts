@@ -38,6 +38,11 @@ export interface GarmentTags {
   title: string;
 }
 
+export interface GarmentDetection extends GarmentTags {
+  /** [yMin, xMin, yMax, xMax], normalized 0-1000 regardless of the image's real pixel size. */
+  box: [number, number, number, number];
+}
+
 export interface ChatTurn {
   role: "user" | "assistant";
   content: string;
@@ -85,6 +90,37 @@ export const llmClient = {
       { inlineData: { mimeType: mediaType, data: imageBase64 } },
     ]);
     return extractJson<GarmentTags>(result.response.text());
+  },
+
+  /**
+   * One photo of several garments laid out flat (a flat-lay or closet
+   * photo) — detects and tags every distinct item in a single call, so a
+   * whole wardrobe can be onboarded in one shot instead of one photo per
+   * item. Bounding boxes let the caller crop each garment into its own
+   * image afterward.
+   */
+  async detectWardrobeItems(imageBase64: string, mediaType: string): Promise<GarmentDetection[]> {
+    const result = await model().generateContent([
+      {
+        text:
+          "This photo shows several clothing items laid out flat or hung up (e.g. on a bed, " +
+          "floor, or closet rail) for cataloging into a wardrobe app. Identify every distinct " +
+          "top, bottom or pair of shoes — ignore anything that isn't wearable clothing (bags, " +
+          "furniture, bedding, accessories, people). For each item, return its bounding box as " +
+          "box_2d: [yMin, xMin, yMax, xMax], normalized to a 0-1000 scale relative to the full " +
+          "image regardless of its real pixel dimensions, tight around just that one garment. " +
+          'Respond with ONLY a JSON array: [{"box_2d": [yMin, xMin, yMax, xMax], ' +
+          '"category": "TOP"|"BOTTOM"|"SHOES", "color": string, "pattern": string, ' +
+          '"formality": "casual"|"smart-casual"|"formal", "season": string, ' +
+          '"title": a short 2-4 word product-style description}, ...]. ' +
+          "Empty array if nothing qualifies.",
+      },
+      { inlineData: { mimeType: mediaType, data: imageBase64 } },
+    ]);
+    const raw = extractJson<Array<GarmentTags & { box_2d: [number, number, number, number] }>>(
+      result.response.text()
+    );
+    return raw.map(({ box_2d, ...tags }) => ({ ...tags, box: box_2d }));
   },
 
   /**

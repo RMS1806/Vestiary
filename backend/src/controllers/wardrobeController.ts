@@ -23,4 +23,21 @@ export const wardrobeController = {
     await wardrobeService.remove(req.params.id);
     res.status(204).send();
   },
+
+  async detectBatch(req: Request, res: Response) {
+    if (!req.file) {
+      return res.status(400).json({ error: "No file uploaded" });
+    }
+    const items = await wardrobeService.detectBatch(req.file.buffer);
+    res.json(items);
+  },
+
+  async confirmBatch(req: Request, res: Response) {
+    const items = req.body.items;
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: "No items to save" });
+    }
+    const saved = await wardrobeService.confirmBatch(items);
+    res.status(201).json(saved);
+  },
 };

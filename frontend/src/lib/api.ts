@@ -122,6 +122,16 @@ export type WardrobeItem = {
   renderFailureCount: number
 }
 
+export type DetectedBatchItem = {
+  previewUrl: string
+  category: 'TOP' | 'BOTTOM' | 'SHOES'
+  title: string
+  color: string
+  pattern: string
+  formality: string
+  season: string
+}
+
 export type PersonPhoto = {
   id: string
   blobUrl: string
@@ -167,6 +177,26 @@ export const api = {
   },
   deleteWardrobeItem: (id: string) =>
     apiFetch<void>(`/wardrobe-items/${id}`, { method: 'DELETE' }),
+  detectWardrobeBatch: (file: File, onProgress?: (pct: number) => void) => {
+    const form = new FormData()
+    form.append('file', file)
+    return xhrUpload<DetectedBatchItem[]>('/wardrobe-items/batch/detect', form, onProgress)
+  },
+  confirmWardrobeBatch: (items: DetectedBatchItem[]) =>
+    apiFetch<WardrobeItem[]>('/wardrobe-items/batch/confirm', {
+      method: 'POST',
+      body: JSON.stringify({
+        items: items.map((item) => ({
+          blobUrl: item.previewUrl,
+          category: item.category,
+          title: item.title,
+          color: item.color,
+          pattern: item.pattern,
+          formality: item.formality,
+          season: item.season,
+        })),
+      }),
+    }),
 
   listPersonPhotos: () => apiFetch<PersonPhoto[]>('/person-photos'),
   uploadPersonPhoto: (file: File, onProgress?: (pct: number) => void) => {

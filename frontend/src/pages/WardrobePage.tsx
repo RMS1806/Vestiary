@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Button } from '../components/Button'
 import { ProgressOverlay } from '../components/ProgressOverlay'
 import { UploadGuidanceModal } from '../components/UploadGuidanceModal'
+import { BulkImportReview, type ReviewItem } from '../components/BulkImportReview'
 import { useSimulatedProgress } from '../lib/useSimulatedProgress'
 import { useUploadQueue } from '../lib/uploadQueue'
 import { api, ApiError, type WardrobeItem } from '../lib/api'
@@ -11,6 +12,12 @@ const GARMENT_TIPS = [
   'Lay it flat or hang it against a plain, solid-colored background.',
   'Good, even lighting — avoid harsh shadows or glare.',
   'Show the whole item, not folded or bunched up.',
+]
+
+const BULK_TIPS = [
+  'Lay everything out flat, spaced apart — nothing overlapping or folded over another item.',
+  'One clear, even-lit photo of the whole spread (a bed or floor works well).',
+  "You'll get a chance to review and remove anything misdetected before it's saved.",
 ]
 
 type Category = 'Tops' | 'Bottoms' | 'Shoes' | 'Photos'
@@ -32,6 +39,16 @@ export function WardrobePage() {
   const [guidanceOpen, setGuidanceOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { uploads, wardrobeVersion, startWardrobeUpload } = useUploadQueue()
+
+  const [bulkGuidanceOpen, setBulkGuidanceOpen] = useState(false)
+  const [bulkPhase, setBulkPhase] = useState<'idle' | 'detecting' | 'reviewing'>('idle')
+  const [bulkPreviewUrl, setBulkPreviewUrl] = useState('')
+  const [bulkProgress, setBulkProgress] = useState(0)
+  const [bulkError, setBulkError] = useState('')
+  const [reviewItems, setReviewItems] = useState<ReviewItem[]>([])
+  const [bulkSaving, setBulkSaving] = useState(false)
+  const bulkFileInputRef = useRef<HTMLInputElement>(null)
+  const detectingProgress = useSimulatedProgress(bulkPhase === 'detecting' && bulkProgress >= 100, 6)
 
   async function load() {
     setLoading(true)
@@ -57,6 +74,45 @@ export function WardrobePage() {
     startWardrobeUpload(file, tab)
   }
 
+  async function handleBulkFileChosen(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    setBulkPreviewUrl(URL.createObjectURL(file))
+    setBulkProgress(0)
+    setBulkError('')
+    setBulkPhase('detecting')
+    try {
+      const detected = await api.detectWardrobeBatch(file, setBulkProgress)
+      setReviewItems(detected.map((item) => ({ ...item, included: true })))
+      setBulkPhase('reviewing')
+    } catch (err) {
+      setBulkError(err instanceof ApiError ? err.message : 'Could not reach the server.')
+      setBulkPhase('idle')
+    }
+  }
+
+  async function handleBulkSave() {
+    setBulkSaving(true)
+    try {
+      await api.confirmWardrobeBatch(reviewItems.filter((item) => item.included))
+      closeBulkImport()
+      load()
+    } catch (err) {
+      setBulkError(err instanceof ApiError ? err.message : 'Could not reach the server.')
+    } finally {
+      setBulkSaving(false)
+    }
+  }
+
+  function closeBulkImport() {
+    if (bulkPreviewUrl) URL.revokeObjectURL(bulkPreviewUrl)
+    setBulkPhase('idle')
+    setBulkPreviewUrl('')
+    setReviewItems([])
+  }
+
   async function handleDelete(id: string) {
     setError('')
     try {
@@ -77,11 +133,15 @@ export function WardrobePage() {
       <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-0">
         <h1 className="font-display text-[36px] italic leading-none text-ink md:text-[56px]">Your wardrobe</h1>
         {tab !== 'Photos' && (
-          <Button onClick={() => setGuidanceOpen(true)} className="self-start md:self-auto">
-            + Add item
-          </Button>
+          <div className="flex gap-3 self-start md:self-auto">
+            <Button variant="secondary" onClick={() => setBulkGuidanceOpen(true)}>
+              + Bulk import
+            </Button>
+            <Button onClick={() => setGuidanceOpen(true)}>+ Add item</Button>
+          </div>
         )}
         <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleFileChosen} />
+        <input ref={bulkFileInputRef} type="file" accept="image/*" hidden onChange={handleBulkFileChosen} />
       </div>
 
       <UploadGuidanceModal
@@ -95,8 +155,43 @@ export function WardrobePage() {
         onCancel={() => setGuidanceOpen(false)}
       />
 
-      {error && (
-        <p className="mt-5 text-[13px] font-semibold text-oxblood">{error}</p>
+      <UploadGuidanceModal
+        open={bulkGuidanceOpen}
+        title="Before you upload"
+        tips={BULK_TIPS}
+        onConfirm={() => {
+          setBulkGuidanceOpen(false)
+          bulkFileInputRef.current?.click()
+        }}
+        onCancel={() => setBulkGuidanceOpen(false)}
+      />
+
+      {bulkPhase === 'detecting' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 px-6">
+          <div className="w-full max-w-sm border-2 border-ink bg-parchment">
+            <div className="relative aspect-square overflow-hidden border-b-2 border-ink bg-parchment-dim">
+              <img src={bulkPreviewUrl} alt="" className="h-full w-full object-cover" />
+              <ProgressOverlay
+                percent={bulkProgress < 100 ? bulkProgress : detectingProgress}
+                label={bulkProgress < 100 ? 'Uploading' : 'Finding items in your photo'}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {bulkPhase === 'reviewing' && (
+        <BulkImportReview
+          items={reviewItems}
+          saving={bulkSaving}
+          onChange={setReviewItems}
+          onSave={handleBulkSave}
+          onCancel={closeBulkImport}
+        />
+      )}
+
+      {(error || bulkError) && (
+        <p className="mt-5 text-[13px] font-semibold text-oxblood">{error || bulkError}</p>
       )}
 
       <div className="mt-10 flex flex-wrap gap-2">
