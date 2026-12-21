@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Button } from '../components/Button'
+import { ClosetStats } from '../components/ClosetStats'
 import { ProgressOverlay } from '../components/ProgressOverlay'
 import { UploadGuidanceModal } from '../components/UploadGuidanceModal'
 import { BulkImportReview, type ReviewItem } from '../components/BulkImportReview'
@@ -193,6 +194,8 @@ export function WardrobePage() {
       {(error || bulkError) && (
         <p className="mt-5 text-[13px] font-semibold text-oxblood">{error || bulkError}</p>
       )}
+
+      {!loading && <ClosetStats items={items} />}
 
       <div className="mt-10 flex flex-wrap gap-2">
         {tabs.map((t) => (
