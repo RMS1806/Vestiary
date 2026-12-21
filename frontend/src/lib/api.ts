@@ -167,6 +167,11 @@ export const api = {
     apiFetch<void>(`/chats/${chatId}/reset-outfit`, { method: 'POST' }),
   renderCandidate: (candidateId: string) =>
     apiFetch<OutfitCandidate>(`/outfits/candidates/${candidateId}/render`, { method: 'POST' }),
+  swapCandidateItem: (candidateId: string, itemId: string) =>
+    apiFetch<OutfitCandidate>(`/outfits/candidates/${candidateId}/swap`, {
+      method: 'POST',
+      body: JSON.stringify({ itemId }),
+    }),
 
   listWardrobeItems: (category?: WardrobeItem['category']) =>
     apiFetch<WardrobeItem[]>(`/wardrobe-items${category ? `?category=${category}` : ''}`),

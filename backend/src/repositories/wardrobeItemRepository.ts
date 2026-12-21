@@ -31,6 +31,10 @@ export const wardrobeItemRepository = {
     return prisma.wardrobeItem.findMany({ where: { id: { in: ids } } });
   },
 
+  findById(id: string) {
+    return prisma.wardrobeItem.findUnique({ where: { id } });
+  },
+
   incrementFailureCount(id: string) {
     return prisma.wardrobeItem.update({
       where: { id },

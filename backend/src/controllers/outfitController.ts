@@ -17,6 +17,14 @@ export const outfitController = {
     res.json(candidate);
   },
 
+  /** "Swap just one slot": replaces one garment in a candidate and re-renders it. */
+  async swapItem(req: Request, res: Response) {
+    const { itemId } = req.body as { itemId?: string };
+    if (!itemId) return res.status(400).json({ error: "itemId is required" });
+    const candidate = await outfitCandidateService.swapItem(req.params.candidateId, itemId);
+    res.json(candidate);
+  },
+
   async apply(req: Request, res: Response) {
     const chat = await outfitCandidateService.applyCandidate(
       req.params.chatId,

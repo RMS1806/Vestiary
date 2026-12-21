@@ -5,6 +5,7 @@ import { Button } from '../components/Button'
 import { BackLink } from '../components/BackLink'
 import { ProgressOverlay } from '../components/ProgressOverlay'
 import { StylistReasoning } from '../components/StylistReasoning'
+import { SwapSlotPicker } from '../components/SwapSlotPicker'
 import { useSimulatedProgress } from '../lib/useSimulatedProgress'
 import { api, ApiError, type OutfitCandidate, type PersonPhoto } from '../lib/api'
 
@@ -39,9 +40,11 @@ export function OutfitGeneratorPage() {
   const [working, setWorking] = useState(false)
   const [applying, setApplying] = useState(false)
   const [appliedCandidateId, setAppliedCandidateId] = useState<string | null>(null)
+  const [swapping, setSwapping] = useState(false)
 
   const generatingProgress = useSimulatedProgress(working && candidates.length === 0, 20, 93)
   const renderingProgress = useSimulatedProgress(working && candidates.length > 0, 12, 92)
+  const swapProgress = useSimulatedProgress(swapping, 12, 92)
 
   useEffect(() => {
     ;(async () => {
@@ -75,10 +78,25 @@ export function OutfitGeneratorPage() {
     }
   }
 
+  async function handleSwap(itemId: string) {
+    const candidate = candidates[active]
+    if (!candidate) return
+    setSwapping(true)
+    setError('')
+    try {
+      const updated = await api.swapCandidateItem(candidate.id, itemId)
+      setCandidates((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not reach the server.')
+    } finally {
+      setSwapping(false)
+    }
+  }
+
   async function selectCandidate(index: number) {
     setActive(index)
     const candidate = candidates[index]
-    if (candidate.status === 'RENDERED' || working || applying) return
+    if (candidate.status === 'RENDERED' || working || applying || swapping) return
     setWorking(true)
     setError('')
     try {
@@ -181,12 +199,14 @@ export function OutfitGeneratorPage() {
               transition={{ duration: 0.2, ease: EASE_OUT }}
               className="relative aspect-[3/4] overflow-hidden border-2 border-ink bg-parchment-dim"
             >
-              {candidates[active]?.renderedUrl ? (
+              {candidates[active]?.renderedUrl && !swapping ? (
                 <img
                   src={candidates[active].renderedUrl}
                   alt={`Option ${active + 1}`}
                   className="h-full w-full object-cover"
                 />
+              ) : swapping ? (
+                <ProgressOverlay percent={swapProgress} label="Updating your outfit" />
               ) : working ? (
                 <ProgressOverlay percent={renderingProgress} label="Rendering your outfit" />
               ) : null}
@@ -216,12 +236,14 @@ export function OutfitGeneratorPage() {
                 )
               })()}
 
+              <SwapSlotPicker disabled={working || applying || swapping} onSwap={handleSwap} />
+
               {appliedCandidateId === candidates[active]?.id ? (
                 <Button className="mt-8" variant="secondary" disabled>
                   ✓ Applied
                 </Button>
               ) : (
-                <Button className="mt-8" onClick={handleApply} disabled={working || applying}>
+                <Button className="mt-8" onClick={handleApply} disabled={working || applying || swapping}>
                   {applying ? 'Applying…' : 'Apply this outfit'}
                 </Button>
               )}

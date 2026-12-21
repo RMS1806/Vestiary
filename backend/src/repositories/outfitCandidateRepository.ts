@@ -42,6 +42,20 @@ export const outfitCandidateRepository = {
     return toDTO(row);
   },
 
+  /** A manual single-slot swap: new garments, a note on what changed, and back to RENDERING until the fresh render lands. */
+  async replaceItems(id: string, itemIds: string[], reasoning: string | null) {
+    const row = await prisma.outfitCandidate.update({
+      where: { id },
+      data: {
+        itemIdsJson: JSON.stringify(itemIds),
+        reasoning,
+        status: "RENDERING",
+        renderedUrl: null,
+      },
+    });
+    return toDTO(row);
+  },
+
   deleteByChatId(chatId: string) {
     return prisma.outfitCandidate.deleteMany({ where: { chatId } });
   },
