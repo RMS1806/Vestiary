@@ -32,6 +32,20 @@ const categoryMap: Record<Exclude<Category, 'Photos'>, WardrobeItem['category']>
 const tabs: Category[] = ['Tops', 'Bottoms', 'Shoes', 'Photos']
 const EASE_OUT = [0.23, 1, 0.32, 1] as const
 
+/** Items sharing the wardrobe's single latest lastWornAt were stamped by the same apply — the outfit just worn. */
+function recentlyWornIds(items: WardrobeItem[]): Set<string> {
+  const timestamps = items
+    .map((item) => (item.lastWornAt ? new Date(item.lastWornAt).getTime() : null))
+    .filter((t): t is number => t != null)
+  if (timestamps.length === 0) return new Set()
+  const mostRecent = Math.max(...timestamps)
+  return new Set(
+    items
+      .filter((item) => item.lastWornAt && new Date(item.lastWornAt).getTime() === mostRecent)
+      .map((item) => item.id)
+  )
+}
+
 export function WardrobePage() {
   const [tab, setTab] = useState<Category>('Tops')
   const [items, setItems] = useState<WardrobeItem[]>([])
@@ -128,6 +142,7 @@ export function WardrobePage() {
     tab === 'Photos' ? [] : items.filter((item) => item.category === categoryMap[tab])
   const pendingHere = uploads.filter((u) => u.kind === 'wardrobe-item' && u.startedOnTab === tab)
   const anyUploading = uploads.some((u) => u.kind === 'wardrobe-item')
+  const wornIds = recentlyWornIds(items)
 
   return (
     <div className="px-6 py-8 md:px-14 md:py-14">
@@ -244,6 +259,11 @@ export function WardrobePage() {
                   {item.renderFailureCount >= 2 && (
                     <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-oxblood">
                       Having trouble rendering — try a new photo
+                    </p>
+                  )}
+                  {wornIds.has(item.id) && (
+                    <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-camel-dim">
+                      Recently worn
                     </p>
                   )}
                   <button

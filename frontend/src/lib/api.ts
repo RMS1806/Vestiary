@@ -127,6 +127,7 @@ export type WardrobeItem = {
   formality: string | null
   season: string | null
   createdAt: string
+  lastWornAt: string | null
   renderFailureCount: number
 }
 

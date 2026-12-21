@@ -43,6 +43,11 @@ model WardrobeItem {
   /// generation stops offering this item instead of repeatedly wasting a
   /// render on something that's already known not to work.
   renderFailureCount Int @default(0)
+  /// Set to now() whenever this item is part of an applied outfit. Whichever
+  /// items share the wardrobe's single latest timestamp were in the outfit
+  /// just worn — used for a "recently worn" badge and a soft nudge against
+  /// the stylist repeating the exact same combination right away.
+  lastWornAt DateTime?
 
   @@map("wardrobe_items")
 }

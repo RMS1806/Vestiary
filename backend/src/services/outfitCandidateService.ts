@@ -82,7 +82,8 @@ export const outfitCandidateService = {
 
   /** User picks a candidate as the final answer for this chat. */
   async applyCandidate(chatId: string, candidateId: string) {
-    await outfitCandidateService.ensureRendered(candidateId);
+    const candidate = await outfitCandidateService.ensureRendered(candidateId);
+    await wardrobeItemRepository.markWorn(candidate.itemIds);
     return chatRepository.setAppliedCandidate(chatId, candidateId);
   },
 };

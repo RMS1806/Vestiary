@@ -27,6 +27,8 @@ export interface WardrobeItemSummary {
   pattern?: string | null;
   formality?: string | null;
   season?: string | null;
+  /** Was in the outfit most recently applied — a soft "don't just repeat this" signal. */
+  recentlyWorn?: boolean;
 }
 
 export interface GarmentTags {
@@ -162,6 +164,10 @@ export const llmClient = {
       "optionally SHOES — include only categories that make sense for the occasion), ranked 1 " +
       "(your strongest recommendation) to 3. Propose fewer than 3 if the wardrobe doesn't support " +
       "more distinct good options — never force a mismatched combination just to fill a slot. " +
+      "Items marked recentlyWorn in the inventory were in the outfit the client just wore — " +
+      "avoid repeating that exact combination, and prefer a different piece in at least one slot " +
+      "when a genuinely good alternative exists, but don't sacrifice quality just to avoid a " +
+      "recentlyWorn item if it's still the best choice. " +
       "Respond with ONLY a JSON array: " +
       '[{"rank": 1, "itemIds": ["id1","id2","id3"], "reasoning": "one sentence why"}, ...]';
     const result = await model(system).generateContent(

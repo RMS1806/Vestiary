@@ -42,6 +42,14 @@ export const wardrobeItemRepository = {
     });
   },
 
+  /** Stamps every item in a just-applied outfit with the same "worn now" timestamp. */
+  markWorn(ids: string[]) {
+    return prisma.wardrobeItem.updateMany({
+      where: { id: { in: ids } },
+      data: { lastWornAt: new Date() },
+    });
+  },
+
   delete(id: string) {
     return prisma.wardrobeItem.delete({ where: { id } });
   },

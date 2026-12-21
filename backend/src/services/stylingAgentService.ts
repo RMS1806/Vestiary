@@ -115,6 +115,12 @@ export const stylingAgentService = {
     // background), not a fluke — stop recommending it instead of spending
     // another render finding that out again.
     const wardrobe = allWardrobe.filter((item) => item.renderFailureCount < 2);
+    // Whichever items share the wardrobe's single latest lastWornAt were
+    // stamped together by the same apply — i.e. the outfit just worn.
+    const lastWornTimestamps = wardrobe
+      .map((item) => item.lastWornAt?.getTime())
+      .filter((t): t is number => t != null);
+    const mostRecentWornAt = lastWornTimestamps.length > 0 ? Math.max(...lastWornTimestamps) : null;
     const wardrobeSummaries: WardrobeItemSummary[] = wardrobe.map((item) => ({
       id: item.id,
       category: item.category as WardrobeItemSummary["category"],
@@ -123,6 +129,7 @@ export const stylingAgentService = {
       pattern: item.pattern,
       formality: item.formality,
       season: item.season,
+      recentlyWorn: mostRecentWornAt != null && item.lastWornAt?.getTime() === mostRecentWornAt,
     }));
     const drafts = await llmClient.generateOutfitCandidates(toTurns(chat.messages), wardrobeSummaries);
 
