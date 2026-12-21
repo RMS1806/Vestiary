@@ -4,10 +4,29 @@ import { motion } from 'motion/react'
 import { Button } from '../components/Button'
 import { BackLink } from '../components/BackLink'
 import { ProgressOverlay } from '../components/ProgressOverlay'
+import { StylistReasoning } from '../components/StylistReasoning'
 import { useSimulatedProgress } from '../lib/useSimulatedProgress'
 import { api, ApiError, type OutfitCandidate, type PersonPhoto } from '../lib/api'
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const
+
+// What the stylist is actually doing during generateOptions (reading the
+// wardrobe, then weighing the same criteria the prompt asks it to), shown
+// as the wait progresses instead of one static label for the whole call.
+const STYLIST_THINKING_STEPS = [
+  { at: 0, label: 'Reading your wardrobe' },
+  { at: 25, label: 'Checking today\u2019s occasion' },
+  { at: 50, label: 'Balancing color and formality' },
+  { at: 75, label: 'Finalizing 3 looks' },
+] as const
+
+function stylistThinkingLabel(percent: number): string {
+  let label: string = STYLIST_THINKING_STEPS[0].label
+  for (const step of STYLIST_THINKING_STEPS) {
+    if (percent >= step.at) label = step.label
+  }
+  return label
+}
 
 export function OutfitGeneratorPage() {
   const { id = '' } = useParams()
@@ -128,7 +147,7 @@ export function OutfitGeneratorPage() {
           transition={{ duration: 0.3, ease: EASE_OUT }}
           className="relative mt-12 aspect-[3/4] max-w-[320px] overflow-hidden border-2 border-ink bg-parchment-dim"
         >
-          <ProgressOverlay percent={generatingProgress} label="Finding your 3 best outfits" />
+          <ProgressOverlay percent={generatingProgress} label={stylistThinkingLabel(generatingProgress)} />
         </motion.div>
       )}
 
@@ -186,11 +205,16 @@ export function OutfitGeneratorPage() {
               <p className="mt-2 text-[22px] font-semibold text-ink">
                 {candidates[active]?.itemIds?.length ?? 0} garments chained
               </p>
-              {candidates[active]?.reasoning && (
-                <p className="mt-3 text-[16px] leading-relaxed text-ink-soft">
-                  {candidates[active].reasoning}
-                </p>
-              )}
+              {(() => {
+                const reasoning = candidates[active]?.reasoning
+                const candidateId = candidates[active]?.id
+                return (
+                  reasoning &&
+                  candidateId && (
+                    <StylistReasoning key={candidateId} text={reasoning} revealKey={candidateId} />
+                  )
+                )
+              })()}
 
               {appliedCandidateId === candidates[active]?.id ? (
                 <Button className="mt-8" variant="secondary" disabled>
