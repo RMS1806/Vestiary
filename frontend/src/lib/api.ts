@@ -101,6 +101,14 @@ export type OutfitCandidate = {
   status: string
 }
 
+export type FavoriteOutfit = {
+  id: string
+  itemIds: string[]
+  reasoning: string | null
+  renderedUrl: string
+  createdAt: string
+}
+
 export type ChatDetail = ChatSummary & {
   personPhotoId: string | null
   appliedCandidateId: string | null
@@ -213,4 +221,12 @@ export const api = {
     apiFetch<void>(`/person-photos/${id}`, { method: 'DELETE' }),
 
   getBalance: () => apiFetch<{ credits: number }>('/account/balance'),
+
+  listFavorites: () => apiFetch<FavoriteOutfit[]>('/favorites'),
+  saveFavorite: (candidateId: string) =>
+    apiFetch<FavoriteOutfit>('/favorites', {
+      method: 'POST',
+      body: JSON.stringify({ candidateId }),
+    }),
+  deleteFavorite: (id: string) => apiFetch<void>(`/favorites/${id}`, { method: 'DELETE' }),
 }

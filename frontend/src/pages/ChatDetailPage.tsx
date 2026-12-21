@@ -17,6 +17,8 @@ export function ChatDetailPage() {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [resetting, setResetting] = useState(false)
+  const [savingFavorite, setSavingFavorite] = useState(false)
+  const [favoriteSaved, setFavoriteSaved] = useState(false)
   const consideringProgress = useSimulatedProgress(sending, 3, 95)
 
   async function load() {
@@ -55,6 +57,19 @@ export function ChatDetailPage() {
       setError(err instanceof ApiError ? err.message : 'Could not reach the server.')
     } finally {
       setSending(false)
+    }
+  }
+
+  async function handleSaveFavorite(candidateId: string) {
+    setSavingFavorite(true)
+    setError('')
+    try {
+      await api.saveFavorite(candidateId)
+      setFavoriteSaved(true)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not reach the server.')
+    } finally {
+      setSavingFavorite(false)
     }
   }
 
@@ -172,13 +187,22 @@ export function ChatDetailPage() {
                 {appliedCandidate.reasoning}
               </p>
             )}
-            <button
-              onClick={handleRethink}
-              disabled={resetting}
-              className="mt-3 text-[12px] font-semibold uppercase tracking-[0.1em] text-ink-soft transition-colors duration-150 hover:text-oxblood disabled:opacity-50"
-            >
-              {resetting ? 'One moment…' : 'Rethink options →'}
-            </button>
+            <div className="mt-3 flex flex-wrap items-center gap-5">
+              <button
+                onClick={handleRethink}
+                disabled={resetting}
+                className="text-[12px] font-semibold uppercase tracking-[0.1em] text-ink-soft transition-colors duration-150 hover:text-oxblood disabled:opacity-50"
+              >
+                {resetting ? 'One moment…' : 'Rethink options →'}
+              </button>
+              <button
+                onClick={() => handleSaveFavorite(appliedCandidate.id)}
+                disabled={savingFavorite || favoriteSaved}
+                className="text-[12px] font-semibold uppercase tracking-[0.1em] text-ink-soft transition-colors duration-150 hover:text-camel disabled:opacity-50"
+              >
+                {favoriteSaved ? '✓ Saved to lookbook' : savingFavorite ? 'Saving…' : 'Save to favorites'}
+              </button>
+            </div>
           </motion.div>
         ) : locked ? (
           <motion.div

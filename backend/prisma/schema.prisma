@@ -101,6 +101,20 @@ model OutfitCandidate {
   @@map("outfit_candidates")
 }
 
+/// A saved "lookbook" outfit — a snapshot of an applied candidate the user
+/// chose to keep, independent of its chat (which can still be reset or
+/// deleted without losing this).
+model FavoriteOutfit {
+  id          String   @id @default(cuid())
+  /// JSON-encoded string[] of WardrobeItem ids, in render order.
+  itemIdsJson String
+  reasoning   String?
+  renderedUrl String
+  createdAt   DateTime @default(now())
+
+  @@map("favorite_outfits")
+}
+
 /// Prefix-cache: one row per step of a try-on chain, keyed by
 /// hash(personPhotoId + ordered item-id prefix). Reused across
 /// candidates and chats whenever the same prefix recurs.
