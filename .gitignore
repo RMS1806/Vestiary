@@ -9,9 +9,6 @@ dist-ssr/
 .DS_Store
 Thumbs.db
 
-# Dev-server launch config for this machine's tooling — not needed to run the project.
-.claude/
-
 # Design-skill working state: a throwaway headless-browser check profile and QA
 # screenshots, not part of the shipped site.
 website/.taste-skill/

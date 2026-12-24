@@ -1,32 +1,13 @@
-# React + TypeScript + Vite
+# Vestiary frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The Vestiary web app, built with React, TypeScript, Vite and Tailwind CSS. Full setup is in the [main README](../README.md).
 
-Currently, two official plugins are available:
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the app on `http://localhost:5173` |
+| `npm run build` | Type-check and build for production |
+| `npm run lint` | Run the linter |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+`VITE_API_URL` sets the backend address and must include `/api`. Without it, the app uses `http://localhost:4000/api`.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`vercel.json` sends every page address to `index.html`, so refreshing or opening a direct link works.
